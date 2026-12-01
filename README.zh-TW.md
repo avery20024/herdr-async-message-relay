@@ -45,6 +45,8 @@ hrelay --root "$TEAM" ui
 
 v0.11.2 將儲存的 `tN@世代` 拆分，僅把 `tN` 傳給 hc；人工重送前核對唯一收件角色、root 與行程世代，取得結構化送出確認後才標 submitted。v0.11.1 僅放寬輸入格式檢查，仍可能把內部快照原樣傳給 hc 而發生 `not_found`。需更新 CLI 才能使用修復；安裝不會自行重送既有批次或重啟 worker，不需 Schema 遷移或重啟 worker。詳見 [v0.11.2 變更說明](docs/releases/v0.11.2.md)及 [人工重送檢查與限制](docs/core-backend.md)。
 
+本版亦包含 [PR #26](https://github.com/avery20024/herdr-async-message-relay/pull/26)：UI 時間顯示採本機時區；啟動 UI 前可用 `HERDR_RELAY_TZ=Asia/Taipei` 或其他 IANA 時區覆寫，無效值則退回本機時區，不改動儲存的時間戳。
+
 ## v0.10.1：取消 queued 訊息
 
 v0.10.1 新增**訊息取消**功能：`hrelay cancel --msg msg-ID` 可取消 queued 狀態的訊息，使其不再投遞。daemon 提供 `POST /v1/messages/{id}/cancel` 端點；只有 `queued` 訊息可取消，`dispatching`、`submitted` 及 `uncertain` 訊息不受影響。已取消的訊息保留於佇列紀錄中。全新安裝無需 schema 遷移；既有資料庫於首次啟動時自動升級。詳見 [v0.10.1 變更說明](docs/releases/v0.10.1.md)。

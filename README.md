@@ -45,6 +45,8 @@ Per-release changes, routing risks and upgrade cautions are in [docs/releases](d
 
 v0.11.2 splits relay's saved `tN@generation` snapshot before calling hc: only `tN` is a terminal address. Direct resend verifies the unique recipient, root and process generation, and requires structured send confirmation before marking messages submitted. v0.11.1 only relaxed input validation and still passed the internal snapshot to hc, which could fail with `not_found`. Update the CLI to use the fix; installation does not resend existing batches or restart workers. No schema migration or worker restart is required. See [v0.11.2 changes](docs/releases/v0.11.2.md) and [manual resend checks and limits](docs/core-backend.md).
 
+This release also includes [PR #26](https://github.com/avery20024/herdr-async-message-relay/pull/26): UI timestamps follow the local system time zone. Set `HERDR_RELAY_TZ=Asia/Taipei` (or another IANA zone) before starting the UI to override it; invalid values fall back to local time. Stored timestamps are unchanged.
+
 ## v0.11.1: fix resend pane address validation
 
 v0.11.1 fixes `hrelay resend` failing with "invalid core terminal address for direct send" when the stored pane is a full session address (`t<id>@<session>`). No schema migration or daemon restart required. See [v0.11.1 changes](docs/releases/v0.11.1.md).
