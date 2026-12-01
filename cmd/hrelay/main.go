@@ -374,7 +374,7 @@ func run(ctx context.Context, args []string) (err error) {
 		}
 		body := deliver.RenderBatch(*batchID, msgs)
 		core := deliver.CLICore{Binary: c.Core, Socket: c.CoreSocket, Root: c.Root, Timeout: c.CommandTimeout}
-		if err := core.SendDirect(ctx, batch.Pane, body); err != nil {
+		if err := core.SendDirect(ctx, batch.Messages[0].Recipient, batch.Pane, body); err != nil {
 			return err
 		}
 		return store.MarkBatchDirectSent(ctx, *batchID)

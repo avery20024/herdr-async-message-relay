@@ -15,8 +15,8 @@ import (
 
 var coreAddressPattern = regexp.MustCompile(`^t[0-9a-z]+$`)
 
-// coreAddressLoosePattern 接受完整 session 地址格式 t<id>[@<session>]，用於離線重送。
-var coreAddressLoosePattern = regexp.MustCompile(`^t[0-9a-z]+(@[0-9a-z:]+)?$`)
+// 快照是 relay 的世代識別，不是 hc 接受的終端位址。
+var coreSnapshotPattern = regexp.MustCompile(`^(t[0-9a-z]+)(?:@([1-9][0-9]*:[1-9][0-9]*:[1-9][0-9]*))?$`)
 
 type CLICore struct {
 	Binary, Socket, Root string
@@ -150,14 +150,53 @@ func (h CLICore) Prompt(context.Context, string, string) error {
 	return errors.New("core submission requires a role and agent snapshot")
 }
 
-// SendDirect 直接送出訊息，不做 turn/session 狀態驗證；用於 uncertain 訊息的離線重送。
-// 收件端可能已收到原批次，呼叫方須自行揭露重送警示。
-func (h CLICore) SendDirect(ctx context.Context, pane, body string) error {
-	if !coreAddressLoosePattern.MatchString(pane) {
-		return errors.New("invalid core terminal address for direct send")
+// SendDirect 不經 daemon 重新排隊，但仍核對唯一角色、root 與儲存的世代。
+// 收件端可能已收到原批次；人工重送不是 exactly-once，也不會追隨替代座位。
+func (h CLICore) SendDirect(ctx context.Context, role, snapshot, body string) error {
+	parts := coreSnapshotPattern.FindStringSubmatch(snapshot)
+	if parts == nil {
+		return errors.New("invalid core terminal snapshot for direct send")
 	}
-	_, err := h.run(ctx, "send", "--json", "--", pane, body)
-	return err
+	address, generation := parts[1], parts[2]
+	agents, err := h.List(ctx)
+	if err != nil {
+		return err
+	}
+	baseline, err := ResolveAgent(h.Root, role, agents)
+	if err != nil {
+		return err
+	}
+	if baseline.Pane != address || baseline.Session.Kind != "core-process" || baseline.Session.Value == "" || (generation != "" && baseline.Session.Value != generation) {
+		return errors.New("core direct-send recipient identity or generation changed")
+	}
+	// 避免探索後的身分變化；舊資料只有短位址時仍比對本輪探索的世代。
+	current, err := h.get(ctx, address)
+	if err != nil {
+		return err
+	}
+	name, roleErr := RoleFromAgent(h.Root, current)
+	if roleErr != nil || name != role || current.Session != baseline.Session || current.Seq == nil || baseline.Seq == nil || *current.Seq != *baseline.Seq {
+		return errors.New("core direct-send recipient changed before submission")
+	}
+	// hc 只接受短位址；不使用 force／按鍵備援，也不繞過 hc 的輸入保護。
+	data, err := h.run(ctx, "send", "--json", "--", address, body)
+	if err != nil {
+		return err
+	}
+	var response struct {
+		Turn    *int64          `json:"turn"`
+		Status  string          `json:"status"`
+		Started *bool           `json:"started"`
+		Error   json.RawMessage `json:"error"`
+	}
+	if err := json.Unmarshal(data, &response); err != nil {
+		return fmt.Errorf("invalid hc direct-send response: %w", err)
+	}
+	validStatus := response.Status == current.Status || (current.Status == "done" && response.Status == "working")
+	if response.Turn == nil || *response.Turn != *current.Seq || !validStatus || response.Started == nil || (len(response.Error) > 0 && string(response.Error) != "null") {
+		return errors.New("hc direct-send response missing confirmation; inspect before retrying")
+	}
+	return nil
 }
 
 func (h CLICore) PromptAgent(ctx context.Context, role string, baseline Agent, body string) error {

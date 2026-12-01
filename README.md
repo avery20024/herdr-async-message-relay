@@ -41,6 +41,10 @@ For a configured environment with `DELIVER_ROOT`, just run `hrelay ui` from any 
 
 Per-release changes, routing risks and upgrade cautions are in [docs/releases](docs/releases/). v0.6.0 added pointer-targeted wheel scrolling, pinned muted metadata notices, accented values, and `gg` / `G` jumps to the first / last currently loaded message. See [v0.6.0 changes and upgrade cautions](docs/releases/v0.6.0.md) and [UI controls and preferences](docs/ui.md). For scripts, JSON inspection, first-time service setup, CLI language flags or recovery, see the [CLI operations and advanced reference](docs/cli-reference.md).
 
+## v0.11.2: fix resend terminal snapshot handling
+
+v0.11.2 splits relay's saved `tN@generation` snapshot before calling hc: only `tN` is a terminal address. Direct resend verifies the unique recipient, root and process generation, and requires structured send confirmation before marking messages submitted. v0.11.1 only relaxed input validation and still passed the internal snapshot to hc, which could fail with `not_found`. Update the CLI to use the fix; installation does not resend existing batches or restart workers. No schema migration or worker restart is required. See [v0.11.2 changes](docs/releases/v0.11.2.md) and [manual resend checks and limits](docs/core-backend.md).
+
 ## v0.11.1: fix resend pane address validation
 
 v0.11.1 fixes `hrelay resend` failing with "invalid core terminal address for direct send" when the stored pane is a full session address (`t<id>@<session>`). No schema migration or daemon restart required. See [v0.11.1 changes](docs/releases/v0.11.1.md).

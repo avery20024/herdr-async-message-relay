@@ -41,6 +41,10 @@ hrelay --root "$TEAM" ui
 
 各版本變更、路由風險及升級注意事項見 [發布說明目錄](docs/releases/)。v0.6.0 加入依滑鼠位置分區捲動、左下淡色說明置底、欄位值強調，以及 `gg`／`G` 跳至已載入首尾資料。變更與升級注意事項見 [v0.6.0 發布說明](docs/releases/v0.6.0.md)，完整操作見 [UI 鍵位與偏好設定（英文）](docs/ui.md)。需要腳本、JSON 查詢、首次服務設定、CLI 語系旗標或復原時，再參閱 [CLI 操作與進階參考](docs/cli-reference.zh-TW.md)。
 
+## v0.11.2：修復 resend 終端快照處理
+
+v0.11.2 將儲存的 `tN@世代` 拆分，僅把 `tN` 傳給 hc；人工重送前核對唯一收件角色、root 與行程世代，取得結構化送出確認後才標 submitted。v0.11.1 僅放寬輸入格式檢查，仍可能把內部快照原樣傳給 hc 而發生 `not_found`。需更新 CLI 才能使用修復；安裝不會自行重送既有批次或重啟 worker，不需 Schema 遷移或重啟 worker。詳見 [v0.11.2 變更說明](docs/releases/v0.11.2.md)及 [人工重送檢查與限制](docs/core-backend.md)。
+
 ## v0.10.1：取消 queued 訊息
 
 v0.10.1 新增**訊息取消**功能：`hrelay cancel --msg msg-ID` 可取消 queued 狀態的訊息，使其不再投遞。daemon 提供 `POST /v1/messages/{id}/cancel` 端點；只有 `queued` 訊息可取消，`dispatching`、`submitted` 及 `uncertain` 訊息不受影響。已取消的訊息保留於佇列紀錄中。全新安裝無需 schema 遷移；既有資料庫於首次啟動時自動升級。詳見 [v0.10.1 變更說明](docs/releases/v0.10.1.md)。

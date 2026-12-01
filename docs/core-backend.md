@@ -88,6 +88,16 @@ hrelay resolve --batch batch-ID --action submitted --confirm --note 'Inspection 
 
 Acceptance is not read/task acceptance; submitted is only a transport confirmation. No exactly-once guarantee is made, and a manual retry can duplicate an earlier unobserved send.
 
+## Manual direct resend / 人工直接重送（v0.11.2）
+
+`hrelay resend --batch batch-ID` is an explicit, daemon-independent resend, not an automatic retry. The CLI parses the saved `tN@created_ms:terminal_pid:foreground_pid` snapshot, verifies a unique current recipient inside the configured root with the same terminal and generation, and rechecks identity immediately before submission. Only `tN` is passed to `hc send`; the `@...` suffix is relay metadata, never an hc address. A legacy short `tN` record has no historical generation to compare, but must still match the unique current role and retain its discovered generation through the pre-send recheck.
+
+人工重送先核對唯一角色、root、原終端及世代，再把短位址交給 hc。舊短位址紀錄無歷史世代可驗，但仍驗證本輪角色與世代。不追隨替代席位，不使用 force 或按鍵備援；保留 hc 原有輸入保護，不另以舊批次 turn 限制人工復原。角色／世代已變更、終端缺席或重名時拒送，批次維持 uncertain。
+
+Structured hc confirmation is required before marking the batch submitted. Send errors, timeouts or malformed confirmation leave it uncertain; inspect before trying again, because the paste may already have happened. The identity check and hc send are not atomic. Original message IDs and bodies remain intact; a confirmed resend is not a read receipt and can duplicate the original delivery. Updating the source does not install a CLI, restart a worker, or authorize resending existing batches. No schema or worker API changes are required.
+
+送出結果不明時不自動重試、不誤標 submitted；即使 hc 已貼入，後續確認／資料庫更新失敗仍可能留下 uncertain，必須人工核對。完成建置不代表已安裝或正式重送通過。
+
 ## Operation / 操作
 
 After an operator has installed a supporting version, from a core terminal on the agent machine:
